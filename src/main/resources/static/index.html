@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuperBizAgent</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="page-bg"></div>
+    <main class="app-shell">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">SuperBizAgent</p>
+                <h1>智能对话</h1>
+                <p class="subtext">知识库与上传文档，按需检索与多轮对话。</p>
+            </div>
+            <div class="topbar-actions">
+                <div class="history-dropdown" id="historyDropdown">
+                    <button
+                        type="button"
+                        id="historyMenuBtn"
+                        class="history-menu-btn"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        aria-controls="historyPanel"
+                    >
+                        <span class="history-menu-label">历史会话</span>
+                        <span id="historyMenuBadge" class="history-menu-badge" aria-hidden="true">0</span>
+                        <span class="history-menu-chevron" aria-hidden="true"></span>
+                    </button>
+                    <div id="historyPanel" class="history-panel" role="menu" hidden>
+                        <div class="history-panel-head">我的会话</div>
+                        <div id="historyList" class="history-panel-list" role="list"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="chat-workspace">
+            <aside class="sidebar-docs" aria-label="已入库本地知识文件">
+                <div class="sidebar-docs-inner">
+                    <h2 class="sidebar-docs-title">知识库</h2>
+                    <p class="sidebar-docs-desc">已收录的文档会显示在下方。上传新文件后会自动更新列表，也可手动刷新。</p>
+                    <button id="knowledgeRefreshBtn" class="ghost-btn sidebar-refresh-btn" type="button">刷新列表</button>
+                    <div id="knowledgeStatus" class="knowledge-status" role="status"></div>
+                    <div class="knowledge-list-head">已收录文档</div>
+                    <ul id="knowledgeList" class="knowledge-list knowledge-doc-list" aria-label="已索引文档列表"></ul>
+                </div>
+            </aside>
+
+            <section class="chat-card">
+            <div class="chat-meta">
+                <div class="meta-item">
+                    <span class="meta-label">当前会话</span>
+                    <code id="sessionId"></code>
+                </div>
+                <div class="meta-actions">
+                    <select id="modeSelect" class="mode-select">
+                        <option value="quick">标准回复</option>
+                        <option value="stream">流式输出</option>
+                    </select>
+                    <button id="uploadBtn" class="ghost-btn" type="button">上传文件</button>
+                    <button id="newSessionBtn" class="ghost-btn" type="button">新会话</button>
+                </div>
+            </div>
+
+            <div id="messages" class="messages" aria-live="polite"></div>
+
+            <div id="statusText" class="status">就绪</div>
+
+            <form id="chatForm" class="composer">
+                <textarea
+                    id="questionInput"
+                    rows="1"
+                    maxlength="2000"
+                    placeholder="输入问题，Enter 发送，Shift+Enter 换行"
+                ></textarea>
+                <button id="sendBtn" class="primary-btn" type="submit">发送</button>
+            </form>
+            <input id="fileInput" type="file" accept=".txt,.md" hidden>
+            </section>
+        </div>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>
