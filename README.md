@@ -1,4 +1,4 @@
-# SuperBizAgent
+# KaiAgent
 
 基于 Spring Boot 的智能对话与知识库：ReactAgent 主流程，上传文档经 Milvus 索引后可通过工具按需混合检索（向量 + 关键词 + RRF）。
 
