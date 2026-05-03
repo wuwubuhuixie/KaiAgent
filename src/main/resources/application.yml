@@ -21,6 +21,8 @@ milvus:
 
 # Spring AI Alibaba DashScope 配置
 spring:
+  application:
+    name: KaiAgent
   ai:
     dashscope:
       api-key: ${DASHSCOPE_API_KEY:}

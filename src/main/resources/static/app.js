@@ -1,4 +1,4 @@
-class SuperBizChatQuickApp {
+class KaiAgentChatApp {
     constructor() {
         const pageOrigin =
             typeof window !== "undefined" &&
@@ -9,7 +9,7 @@ class SuperBizChatQuickApp {
                 : null;
         this.apiBaseUrl = pageOrigin ? `${pageOrigin}/api` : "http://localhost:9900/api";
         this.rootBaseUrl = pageOrigin || "http://localhost:9900";
-        this.storageKey = "superbiz_chat_sessions";
+        this.storageKey = "kaiagent_chat_sessions";
         this.sessionId = this.createSessionId();
         this.isBusy = false;
         this.currentMode = "quick";
@@ -682,5 +682,5 @@ class SuperBizChatQuickApp {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    new SuperBizChatQuickApp();
+    new KaiAgentChatApp();
 });
