@@ -1,0 +1,40 @@
+# 官方 MySQL 8（Docker Hub：mysql:8.0），用于用户画像与上下文治理指标（与 Milvus 栈分离）。
+#
+# 启动：
+#   docker compose --progress plain -f mysql-local.yml up -d
+#
+# 覆盖镜像（国内访问 Docker Hub 慢或不可达时，见 env.example 中 MYSQL_IMAGE）：
+#   export MYSQL_IMAGE=docker.m.daocloud.io/library/mysql:8.0
+#   docker compose --progress plain -f mysql-local.yml up -d
+#
+# 若拉取报 failed size validation：Docker Desktop → 关闭「Use containerd for pulling and storing images」后重启，再 pull。
+# 换过引擎或初始化失败时，可先清空 ./volumes/mysql 再 up。
+
+services:
+  mysql:
+    image: ${MYSQL_IMAGE:-mysql:8.0}
+    pull_policy: always
+    container_name: kaiagent-mysql
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kaiagent}
+      MYSQL_USER: ${MYSQL_USER:-kaiagent}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-kaiagent}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootsecret}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/mysql:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+networks:
+  default:
+    name: kaiagent-mysql-net

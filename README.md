@@ -29,6 +29,7 @@
 
 ---
 
+
 ## 端口说明
 
 | 服务 | 端口 | 说明 |
@@ -50,7 +51,7 @@
 **Linux / macOS：**
 
 ```bash
-export DASHSCOPE_API_KEY=你的DashScope_API_Key
+export DASHSCOPE_API_KEY=sk-5f14649809fe44bb9610ffa1e8d952b7
 ```
 
 **Windows（PowerShell）：**

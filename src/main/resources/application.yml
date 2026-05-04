@@ -23,9 +23,28 @@ milvus:
 spring:
   application:
     name: KaiAgent
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:kaiagent}?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:kaiagent}
+    password: ${MYSQL_PASSWORD:kaiagent}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        jdbc.time_zone: Asia/Shanghai
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
   ai:
     dashscope:
-      api-key: ${DASHSCOPE_API_KEY:}
+      api-key: sk-5f14649809fe44bb9610ffa1e8d952b7
       chat:
         options:
           timeout: 180000  # 超时时间180秒（3分钟）
@@ -39,7 +58,7 @@ spring:
 # 阿里云 DashScope Embedding（与 spring.ai.dashscope 共用环境变量即可）
 dashscope:
   api:
-    key: ${DASHSCOPE_API_KEY:}
+    key: sk-5f14649809fe44bb9610ffa1e8d952b7
   embedding:
     model: text-embedding-v4  # 阿里云文本向量化模型
 
@@ -65,8 +84,19 @@ rag:
 prometheus:
   base-url: http://localhost:9090
   timeout: 10  # 超时时间（秒）
-  mock-enabled: false  # 是否启用 Mock 模式（用于测试）
+  mock-enabled: true  # 是否启用 Mock 模式（用于测试）
 
 # CLS 云日志服务配置
 cls:
   mock-enabled: false  # 是否启用 Mock 模式（用于测试，设为 true 返回与告警关联的模拟日志数据）
+
+# 本地助手：用户画像（MySQL）+ 上下文 token 预算（jtokkit 估算）
+kaiagent:
+  default-user-id: local
+  context:
+    jtokkit-encoding: cl100k_base
+    max-inject-tokens: 8000
+    metric-enabled: true
+  user-profile:
+    llm-write-enabled: true
+    notes-max-chars: 2000

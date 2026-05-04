@@ -8,6 +8,7 @@ UPLOAD_API = $(SERVER_URL)/api/upload
 DOCS_DIR = docs
 HEALTH_CHECK_API = $(SERVER_URL)/milvus/health
 DOCKER_COMPOSE_FILE = vector-database.yml
+MYSQL_COMPOSE_FILE = mysql-local.yml
 MILVUS_CONTAINER = milvus-standalone
 
 # 颜色输出
@@ -16,7 +17,7 @@ YELLOW = \033[0;33m
 RED = \033[0;31m
 NC = \033[0m # No Color
 
-.PHONY: help init start stop restart check upload clean up down status wait
+.PHONY: help init start stop restart check upload clean up down status wait mysql-up mysql-down
 
 # 默认目标：显示帮助信息
 help:
@@ -25,6 +26,8 @@ help:
 	@echo "可用命令："
 	@echo "  $(YELLOW)make init$(NC)    - 🚀 一键初始化（启动Docker → 启动服务 → 上传文档）"
 	@echo "  $(YELLOW)make up$(NC)      - 启动 Docker Compose（Milvus 向量数据库）"
+	@echo "  $(YELLOW)make mysql-up$(NC) - 启动 MySQL（用户画像与上下文指标，见 mysql-local.yml）"
+	@echo "  $(YELLOW)make mysql-down$(NC) - 停止 MySQL Compose"
 	@echo "  $(YELLOW)make down$(NC)    - 停止 Docker Compose"
 	@echo "  $(YELLOW)make status$(NC)  - 查看 Docker 容器状态"
 	@echo "  $(YELLOW)make start$(NC)   - 启动 Spring Boot 服务（后台运行）"
@@ -237,6 +240,24 @@ down:
 		echo "$(GREEN)✅ Docker Compose 已停止$(NC)"; \
 	else \
 		echo "$(YELLOW)⚠️  没有运行中的 Milvus 容器$(NC)"; \
+	fi
+
+mysql-up:
+	@echo "$(YELLOW)🐳 启动 MySQL（用户画像 / 上下文指标）...$(NC)"
+	@if [ ! -f "$(MYSQL_COMPOSE_FILE)" ]; then \
+		echo "$(RED)❌ 未找到 $(MYSQL_COMPOSE_FILE)$(NC)"; \
+		exit 1; \
+	fi
+	@docker compose --progress plain -f $(MYSQL_COMPOSE_FILE) up -d
+	@echo "$(GREEN)✅ MySQL Compose 已启动（默认镜像 mysql:8.0，容器 kaiagent-mysql，端口 3306，库 kaiagent）$(NC)"
+
+mysql-down:
+	@echo "$(YELLOW)🛑 停止 MySQL Compose...$(NC)"
+	@if [ -f "$(MYSQL_COMPOSE_FILE)" ]; then \
+		docker compose --progress plain -f $(MYSQL_COMPOSE_FILE) down; \
+		echo "$(GREEN)✅ MySQL Compose 已停止$(NC)"; \
+	else \
+		echo "$(YELLOW)⚠️  未找到 $(MYSQL_COMPOSE_FILE)$(NC)"; \
 	fi
 
 # 查看 Docker 容器状态
