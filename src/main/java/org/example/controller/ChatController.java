@@ -8,8 +8,10 @@ import com.alibaba.cloud.ai.graph.streaming.OutputType;
 import com.alibaba.cloud.ai.graph.streaming.StreamingOutput;
 import lombok.Getter;
 import lombok.Setter;
+import org.example.context.AssembledPrompt;
 import org.example.dto.ApiResponse;
 import org.example.service.ChatService;
+import org.example.service.QueryRewriteService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +40,9 @@ public class ChatController {
 
     @Autowired
     private ChatService chatService;
+
+    @Autowired
+    private QueryRewriteService queryRewriteService;
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
 
@@ -292,6 +297,34 @@ public class ChatController {
         }
     }
 
+    /**
+     * 调试接口：查看上下文拼接结果 + 改写后的最终检索查询列表
+     */
+    @PostMapping("/chat/context-preview")
+    public ResponseEntity<ApiResponse<ContextPreviewResponse>> contextPreview(@RequestBody ChatRequest request) {
+        try {
+            if (request.getQuestion() == null || request.getQuestion().trim().isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error("问题内容不能为空"));
+            }
+            SessionInfo session = getOrCreateSession(request.getId());
+            List<Map<String, String>> history = session.getHistory();
+            AssembledPrompt assembled = chatService.assembleSystemPrompt(history, session.getSessionId(), "context-preview");
+            List<String> subQueries = queryRewriteService.expandForRetrieval(request.getQuestion());
+
+            ContextPreviewResponse resp = new ContextPreviewResponse();
+            resp.setSessionId(session.getSessionId());
+            resp.setTokenBefore(assembled.tokenBefore());
+            resp.setTokenAfter(assembled.tokenAfter());
+            resp.setDroppedPairs(assembled.droppedPairs());
+            resp.setSystemPrompt(assembled.systemPrompt());
+            resp.setRetrievalQueries(subQueries);
+            return ResponseEntity.ok(ApiResponse.success(resp));
+        } catch (Exception e) {
+            logger.error("构建上下文预览失败", e);
+            return ResponseEntity.ok(ApiResponse.error(e.getMessage()));
+        }
+    }
+
     // ==================== 辅助方法 ====================
 
     private SessionInfo getOrCreateSession(String sessionId) {
@@ -440,6 +473,17 @@ public class ChatController {
         private String sessionId;
         private int messagePairCount;
         private long createTime;
+    }
+
+    @Setter
+    @Getter
+    public static class ContextPreviewResponse {
+        private String sessionId;
+        private int tokenBefore;
+        private int tokenAfter;
+        private int droppedPairs;
+        private String systemPrompt;
+        private List<String> retrievalQueries;
     }
 
     /**

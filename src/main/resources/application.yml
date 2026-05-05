@@ -79,6 +79,10 @@ rag:
     vector-candidates-per-query: 24  # 每个子查询从 Milvus 拉取的候选条数
     rrf-k: 60
     max-chunks-per-source: 2  # 同一文件最多先进前 N 条，避免单文档挤占上下文
+    rerank-enabled: true
+    rerank-model: "gte-rerank-v2"
+    rerank-candidate-pool: 30   # 交叉编码器重排候选池大小（越大越准，延迟越高）
+    rerank-timeout-seconds: 15
 
 # Prometheus 配置
 prometheus:

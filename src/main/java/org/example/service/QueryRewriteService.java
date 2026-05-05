@@ -56,20 +56,25 @@ public class QueryRewriteService {
     public List<String> expandForRetrieval(String userQuestion) {
         List<String> merged = new ArrayList<>();
         merged.add(userQuestion.trim());
+        String strategy = "heuristic-only";
 
         if (rewriteEnabled) {
             try {
                 List<String> fromLlm = rewriteWithLlm(userQuestion);
                 merged.addAll(fromLlm);
+                strategy = "llm-rewrite";
             } catch (Exception e) {
                 logger.warn("LLM 查询改写失败，使用启发式补充: {}", e.getMessage());
                 merged.addAll(heuristicVariants(userQuestion));
+                strategy = "llm-failed-heuristic-fallback";
             }
         } else {
             merged.addAll(heuristicVariants(userQuestion));
         }
 
-        return dedupeCap(merged, maxSubQueries);
+        List<String> finalQueries = dedupeCap(merged, maxSubQueries);
+        logger.info("查询改写完成 strategy={}, original='{}', finalQueries={}", strategy, userQuestion, finalQueries);
+        return finalQueries;
     }
 
     private List<String> rewriteWithLlm(String question) throws Exception {

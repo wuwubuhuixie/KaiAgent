@@ -22,6 +22,7 @@ public class HybridRetrievalService {
     private final VectorSearchService vectorSearchService;
     private final VectorEmbeddingService embeddingService;
     private final QueryRewriteService queryRewriteService;
+    private final CrossEncoderRerankService crossEncoderRerankService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${rag.retrieval.vector-candidates-per-query:24}")
@@ -33,14 +34,22 @@ public class HybridRetrievalService {
     @Value("${rag.retrieval.max-chunks-per-source:2}")
     private int maxChunksPerSource;
 
+    @Value("${rag.retrieval.rerank-enabled:true}")
+    private boolean rerankEnabled;
+
+    @Value("${rag.retrieval.rerank-candidate-pool:30}")
+    private int rerankCandidatePool;
+
     @Autowired
     public HybridRetrievalService(
             VectorSearchService vectorSearchService,
             VectorEmbeddingService embeddingService,
-            QueryRewriteService queryRewriteService) {
+            QueryRewriteService queryRewriteService,
+            CrossEncoderRerankService crossEncoderRerankService) {
         this.vectorSearchService = vectorSearchService;
         this.embeddingService = embeddingService;
         this.queryRewriteService = queryRewriteService;
+        this.crossEncoderRerankService = crossEncoderRerankService;
     }
 
     /**
@@ -95,14 +104,63 @@ public class HybridRetrievalService {
                         rrf.getOrDefault(r.getId(), 0.0)).reversed())
                 .collect(Collectors.toList());
 
+        List<VectorSearchService.SearchResult> reranked = maybeCrossEncoderRerank(userQuestion, ordered);
         List<VectorSearchService.SearchResult> diversified =
-                diversifyBySource(ordered, finalTopK, maxChunksPerSource);
+                diversifyBySource(reranked, finalTopK, maxChunksPerSource);
 
         for (VectorSearchService.SearchResult r : diversified) {
-            r.setFusionScore(rrf.getOrDefault(r.getId(), 0.0));
+            if (!rerankEnabled || r.getFusionScore() == 0.0) {
+                r.setFusionScore(rrf.getOrDefault(r.getId(), 0.0));
+            }
         }
         logger.info("混合召回输出 {} 条（候选池 {}）", diversified.size(), byId.size());
         return diversified;
+    }
+
+    private List<VectorSearchService.SearchResult> maybeCrossEncoderRerank(
+            String userQuestion,
+            List<VectorSearchService.SearchResult> ordered) {
+        if (!rerankEnabled || ordered.isEmpty()) {
+            return ordered;
+        }
+        int pool = Math.max(1, Math.min(rerankCandidatePool, ordered.size()));
+        List<VectorSearchService.SearchResult> candidates = new ArrayList<>(ordered.subList(0, pool));
+        List<String> docs = candidates.stream()
+                .map(VectorSearchService.SearchResult::getContent)
+                .map(s -> s == null ? "" : s)
+                .collect(Collectors.toList());
+        try {
+            List<CrossEncoderRerankService.ScoredIndex> scores =
+                    crossEncoderRerankService.rerank(userQuestion, docs, docs.size());
+            if (scores.isEmpty()) {
+                return ordered;
+            }
+            List<VectorSearchService.SearchResult> head = new ArrayList<>();
+            Set<Integer> used = new HashSet<>();
+            for (CrossEncoderRerankService.ScoredIndex s : scores) {
+                int idx = s.index();
+                if (idx < 0 || idx >= candidates.size() || used.contains(idx)) {
+                    continue;
+                }
+                used.add(idx);
+                VectorSearchService.SearchResult r = candidates.get(idx);
+                r.setFusionScore(s.score());
+                head.add(r);
+            }
+            for (int i = 0; i < candidates.size(); i++) {
+                if (!used.contains(i)) {
+                    head.add(candidates.get(i));
+                }
+            }
+            if (ordered.size() > pool) {
+                head.addAll(ordered.subList(pool, ordered.size()));
+            }
+            logger.info("交叉编码器重排生效: pool={}, returned={}", pool, scores.size());
+            return head;
+        } catch (Exception ex) {
+            logger.warn("交叉编码器重排失败，回退 RRF: {}", ex.getMessage());
+            return ordered;
+        }
     }
 
     private static Map<String, Double> rrfMerge(List<List<String>> rankedLists, int k) {

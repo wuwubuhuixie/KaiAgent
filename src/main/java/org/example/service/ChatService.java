@@ -11,6 +11,7 @@ import org.example.agent.tool.QueryLogsTools;
 import org.example.agent.tool.QueryMetricsTools;
 import org.example.agent.tool.UserProfileTools;
 import org.example.config.KaiAgentProperties;
+import org.example.context.AssembledPrompt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
@@ -124,9 +125,14 @@ public class ChatService {
      * 构建完整系统提示词（画像 + 历史 + jtokkit token 预算裁剪），并写入 kai_context_metric（可配置关闭）。
      */
     public String buildSystemPrompt(List<Map<String, String>> history, String sessionId, String route) {
-        return contextGovernanceService
-                .assembleSystemPrompt(buildBaseInstructions(), history, sessionId, route)
-                .systemPrompt();
+        return assembleSystemPrompt(history, sessionId, route).systemPrompt();
+    }
+
+    /**
+     * 返回上下文治理后的完整信息（用于调试查看拼接与裁剪过程）。
+     */
+    public AssembledPrompt assembleSystemPrompt(List<Map<String, String>> history, String sessionId, String route) {
+        return contextGovernanceService.assembleSystemPrompt(buildBaseInstructions(), history, sessionId, route);
     }
 
     /**

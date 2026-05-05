@@ -57,6 +57,9 @@ public class ContextGovernanceService {
         String base = baseInstructions == null ? "" : baseInstructions;
         String historyStr = renderHistory(working);
         String full = concatParts(base, profileBlock, historyStr, closing);
+        int baseTokens = tokenEstimateService.countTokens(base);
+        int profileTokens = tokenEstimateService.countTokens(profileBlock);
+        int historyTokens = tokenEstimateService.countTokens(historyStr);
         int tokenBefore = tokenEstimateService.countTokens(full);
 
         while (tokenEstimateService.countTokens(full) > budget && working.size() >= 2) {
@@ -93,12 +96,16 @@ public class ContextGovernanceService {
         int tokenAfter = tokenEstimateService.countTokens(full);
         persistMetric(sessionId, route, tokenBefore, tokenAfter, droppedPairs);
         logger.info(
-                "上下文治理 route={} session={} tokenBefore={} tokenAfter={} droppedPairs={}",
+                "上下文治理 route={} session={} tokenBefore={} tokenAfter={} droppedPairs={} baseTokens={} profileTokens={} historyTokens={}",
                 route,
                 sessionId,
                 tokenBefore,
                 tokenAfter,
-                droppedPairs);
+                droppedPairs,
+                baseTokens,
+                profileTokens,
+                historyTokens);
+        logger.debug("上下文最终 systemPrompt（route={} session={}）:\n{}", route, sessionId, full);
 
         return new AssembledPrompt(full, tokenBefore, tokenAfter, droppedPairs);
     }

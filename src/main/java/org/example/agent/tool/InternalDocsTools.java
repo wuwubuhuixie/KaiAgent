@@ -52,7 +52,7 @@ public class InternalDocsTools {
     public String queryInternalDocs(
             @ToolParam(description = "Search query describing what information you are looking for") 
             String query) {
-        
+        logger.info("queryInternalDocs 调用，query={}", query);
 
         try {
             // 使用向量搜索服务检索相关文档
